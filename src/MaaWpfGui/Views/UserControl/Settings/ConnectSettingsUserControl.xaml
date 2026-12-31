@@ -541,6 +541,26 @@
                 ItemsSource="{Binding TouchModeList}"
                 SelectedValue="{Binding TouchMode}"
                 SelectedValuePath="Value" />
+            <hc:ComboBox
+                Height="30"
+                Margin="5,5,0,5"
+                hc:TitleElement.Title="{DynamicResource Connection.CustomControlUnit}"
+                hc:TitleElement.TitlePlacement="Left"
+                DisplayMemberPath="Display"
+                IsHitTestVisible="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
+                ItemsSource="{Binding CustomControlUnits}"
+                SelectedValue="{Binding CustomControlUnit}"
+                SelectedValuePath="Value" />
+            <controls:TooltipBlock>
+                <controls:TooltipBlock.CustomToolTip>
+                    <TextBlock
+                        MaxWidth="400"
+                        FontSize="12"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Text="{DynamicResource Connection.CustomControlUnit.Tip}"
+                        TextWrapping="Wrap" />
+                </controls:TooltipBlock.CustomToolTip>
+            </controls:TooltipBlock>
             <controls:TooltipBlock>
                 <controls:TooltipBlock.CustomToolTip>
                     <StackPanel MaxWidth="400">

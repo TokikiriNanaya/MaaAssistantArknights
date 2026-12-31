@@ -785,7 +785,10 @@ public class AsstProxy
             ShowResourceBrokenPrompt();
         }
 
-        AsstSetInstanceOption(InstanceOptionKey.TouchMode, SettingsViewModel.ConnectSettings.TouchMode.ToCustomString());
+        var touchMode = !string.IsNullOrEmpty(SettingsViewModel.ConnectSettings.CustomControlUnit)
+            ? "MaaFw"
+            : SettingsViewModel.ConnectSettings.TouchMode.ToCustomString();
+        AsstSetInstanceOption(InstanceOptionKey.TouchMode, touchMode);
         AsstSetInstanceOption(InstanceOptionKey.DeploymentWithPause, SettingsViewModel.GameSettings.DeploymentWithPause ? "1" : "0");
         AsstSetInstanceOption(InstanceOptionKey.AdbLiteEnabled, SettingsViewModel.ConnectSettings.AdbLiteEnabled ? "1" : "0");
         _runningState.SetInit(true);
@@ -3738,6 +3741,18 @@ public class AsstProxy
     /// </summary>
     private void ApplyConnectionExtras()
     {
+        if (!string.IsNullOrEmpty(SettingsViewModel.ConnectSettings.CustomControlUnit))
+        {
+            var customExtras = new JObject {
+                ["control_unit"] = SettingsViewModel.ConnectSettings.CustomControlUnit,
+                ["target_is_pc"] = false,
+                ["screen_resolution"] = new JObject { ["width"] = 1280, ["height"] = 720 },
+                ["adb"] = SettingsViewModel.ConnectSettings.AdbPath,
+                ["address"] = SettingsViewModel.ConnectSettings.ConnectAddress,
+            };
+            AsstSetConnectionExtras("MaaFw", JsonConvert.SerializeObject(customExtras));
+        }
+
         if (ConnectSettingsUserControlModel.Instance.ExtraConfig is MuMu12Extra mumu12)
         {
             AsstSetConnectionExtrasMuMu(mumu12.Config);

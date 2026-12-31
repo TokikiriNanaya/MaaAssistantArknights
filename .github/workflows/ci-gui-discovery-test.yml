@@ -1,0 +1,34 @@
+name: ci-gui-discovery-test
+
+on:
+  push:
+    branches: [test/gui-discovery-beta2]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Publish WPF GUI with control unit discovery
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish GUI
+        run: dotnet publish src/MaaWpfGui/MaaWpfGui.csproj -c Release -r win-x64 --self-contained true -p:InformationalVersion=v6.24.0-beta.2 -o gui-publish
+
+      - name: Upload MAA.dll
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAA-discovery-test
+          path: gui-publish/MAA.dll
+          retention-days: 7
+          if-no-files-found: error

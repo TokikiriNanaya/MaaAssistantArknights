@@ -18,6 +18,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -75,6 +76,13 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 NotifyOfPropertyChange(nameof(ShowWindowMinimizeButton));
             }
         };
+
+        LoadCustomControlUnits();
+        var savedUnit = ConfigFactory.CurrentConfig.Gui.ConnectSettings.CustomControlUnit;
+        if (!string.IsNullOrEmpty(savedUnit) && CustomControlUnits.Any(i => i.Value == savedUnit))
+        {
+            CustomControlUnit = savedUnit;
+        }
 
         // 从配置恢复时，若 MuMu 截图增强已启用，需将 MuMu 触控加入下拉列表
         if (ExtraConfig is MuMu12Extra { Enable: true })
@@ -891,7 +899,104 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (TouchMode.MaaTouch, "Connection.TouchMode.MaaTouch"),
         (TouchMode.Adb, "Connection.TouchMode.AdbInput"),
         (TouchMode.ModAvdExtras, "Connection.TouchMode.ModAvdExtras"),
-        (TouchMode.WsaExtras, "Connection.TouchMode.WsaExtras"));
+        (TouchMode.WsaExtras, "Connection.TouchMode.WsaExtras"),
+        (TouchMode.MaaFw, "Connection.TouchMode.MaaFw"));
+
+    public sealed class CustomControlUnitItem
+    {
+        public string Display { get; init; } = string.Empty;
+        public string Value { get; init; } = string.Empty;
+    }
+
+    public ObservableCollection<CustomControlUnitItem> CustomControlUnits { get; } = [];
+
+    public string CustomControlUnit
+    {
+        get; set {
+            if (field == value)
+            {
+                return;
+            }
+
+            SetAndNotify(ref field, value);
+            ConfigFactory.CurrentConfig.Gui.ConnectSettings.CustomControlUnit = value;
+            if (!string.IsNullOrEmpty(value))
+            {
+                TouchMode = TouchMode.MaaFw;
+            }
+
+            Instances.AsstProxy.Connected = false;
+        }
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr LoadLibraryEx(string lpFileName, IntPtr hFile, uint dwFlags);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Ansi, ExactSpelling = true, SetLastError = true)]
+    private static extern IntPtr GetProcAddress(IntPtr hModule, string lpProcName);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool FreeLibrary(IntPtr hModule);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate IntPtr GetVersionFunc();
+
+    private void LoadCustomControlUnits()
+    {
+        CustomControlUnits.Clear();
+        var noneText = LocalizationHelper.GetString("Connection.CustomControlUnit.None");
+        CustomControlUnits.Add(new CustomControlUnitItem { Display = string.IsNullOrEmpty(noneText) ? "(None)" : noneText, Value = string.Empty });
+
+        var dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control_units");
+        if (!Directory.Exists(dir))
+        {
+            return;
+        }
+
+        foreach (var dll in Directory.EnumerateFiles(dir, "*.dll"))
+        {
+            var stem = Path.GetFileNameWithoutExtension(dll);
+            if (string.IsNullOrEmpty(stem) || !stem.All(c => char.IsLetterOrDigit(c) || c == '_'))
+            {
+                continue;
+            }
+
+            var handle = IntPtr.Zero;
+            try
+            {
+                // LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS
+                handle = LoadLibraryEx(dll, IntPtr.Zero, 0x00000100u | 0x00001000u);
+                if (handle == IntPtr.Zero)
+                {
+                    continue;
+                }
+
+                var verPtr = GetProcAddress(handle, stem + "GetVersion");
+                var createPtr = GetProcAddress(handle, stem + "Create");
+                if (verPtr == IntPtr.Zero || createPtr == IntPtr.Zero)
+                {
+                    continue;
+                }
+
+                var getVersion = Marshal.GetDelegateForFunctionPointer<GetVersionFunc>(verPtr);
+                var version = Marshal.PtrToStringAnsi(getVersion())?.Trim();
+                var display = string.IsNullOrEmpty(version) ? $"{stem}.dll" : $"{version} ({stem}.dll)";
+                CustomControlUnits.Add(new CustomControlUnitItem { Display = display, Value = stem });
+            }
+            catch (Exception e)
+            {
+                _logger.Warning(e, "Failed to inspect custom control unit {Dll}", dll);
+            }
+            finally
+            {
+                if (handle != IntPtr.Zero)
+                {
+                    FreeLibrary(handle);
+                }
+            }
+        }
+    }
 
     public bool IsAdbTouchMode() => TouchMode == TouchMode.Adb;
 
