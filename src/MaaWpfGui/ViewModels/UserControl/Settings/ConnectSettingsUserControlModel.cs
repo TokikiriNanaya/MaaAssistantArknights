@@ -65,7 +65,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     private ConnectSettingsUserControlModel()
     {
         PropertyDependsOnUtility.InitializePropertyDependencies(this);
-        CustomControlUnit = string.Empty;
+        _customControlUnit = ConfigFactory.CurrentConfig.Gui.ConnectSettings.CustomControlUnit ?? string.Empty;
 
         // 刷新截图方式选项的可用状态
         _extras.Win32.UpdateScreencapMethodAvailability();
@@ -79,11 +79,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         };
 
         LoadCustomControlUnits();
-        var savedUnit = ConfigFactory.CurrentConfig.Gui.ConnectSettings.CustomControlUnit;
-        if (!string.IsNullOrEmpty(savedUnit) && CustomControlUnits.Any(i => i.Value == savedUnit))
-        {
-            CustomControlUnit = savedUnit;
-        }
 
         // 从配置恢复时，若 MuMu 截图增强已启用，需将 MuMu 触控加入下拉列表
         if (ExtraConfig is MuMu12Extra { Enable: true })
@@ -912,15 +907,18 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
 
     public ObservableCollection<CustomControlUnitItem> CustomControlUnits { get; } = [];
 
+    private string _customControlUnit = string.Empty;
+
     public string CustomControlUnit
     {
-        get; set {
-            if (field == value)
+        get => _customControlUnit;
+        set {
+            if (_customControlUnit == value)
             {
                 return;
             }
 
-            SetAndNotify(ref field, value);
+            SetAndNotify(ref _customControlUnit, value);
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.CustomControlUnit = value;
             if (!string.IsNullOrEmpty(value))
             {
