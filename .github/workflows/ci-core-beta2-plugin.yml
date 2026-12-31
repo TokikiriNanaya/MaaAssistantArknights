@@ -1,0 +1,59 @@
+name: ci-core-beta2-plugin
+
+on:
+  push:
+    branches: [test/client-test-beta2]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build MaaCore (v6.24.0-beta.2 + plugin PR)
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+
+      - name: Fetch submodules
+        shell: bash
+        run: bash ./.github/scripts/sync-optional-submodules.sh --init --depth 1 src/MaaUtils 3rdparty/EmulatorExtras
+
+      - name: Cache MaaDeps
+        id: cache-maadeps
+        uses: actions/cache@v6
+        continue-on-error: true
+        with:
+          path: ./src/MaaUtils/MaaDeps
+          key: ${{ runner.os }}-x64-maadeps-${{ hashFiles('tools/maadeps-download.py') }}
+
+      - name: Bootstrap MaaDeps
+        if: steps.cache-maadeps.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python tools/maadeps-download.py x64-windows
+
+      - name: Configure CMake
+        run: cmake -B build --preset windows-publish-x64 -DMAA_HASH_VERSION='v6.24.0-beta.2' -DBUILD_WPF_GUI=OFF -DBUILD_DEBUG_DEMO=OFF -DBUILD_RESOURCE_UPDATER=OFF
+
+      - name: Build MaaCore
+        run: cmake --build build --target MaaCore --config RelWithDebInfo --parallel
+
+      - name: Stage MaaCore.dll
+        shell: pwsh
+        run: |
+          $dll = Get-ChildItem build -Recurse -Filter MaaCore.dll -File | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $dll) { throw "MaaCore.dll not found under build/" }
+          Write-Host "Found: $dll"
+          New-Item -ItemType Directory -Force -Path dist-test | Out-Null
+          Copy-Item $dll dist-test/MaaCore.dll
+
+      - name: Upload MaaCore.dll
+        uses: actions/upload-artifact@v4
+        with:
+          name: MaaCore-beta2-plugin-test
+          path: dist-test/MaaCore.dll
+          retention-days: 7
+          if-no-files-found: error
