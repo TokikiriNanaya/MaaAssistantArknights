@@ -983,6 +983,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 var version = Marshal.PtrToStringAnsi(getVersion())?.Trim();
                 var display = string.IsNullOrEmpty(version) ? $"{stem}.dll" : $"{version} ({stem}.dll)";
                 CustomControlUnits.Add(new CustomControlUnitItem { Display = display, Value = stem });
+                _logger.Information("Discovered custom control unit {Display} from {Dll}", display, dll);
             }
             catch (Exception e)
             {
