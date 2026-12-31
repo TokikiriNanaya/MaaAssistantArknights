@@ -65,6 +65,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     private ConnectSettingsUserControlModel()
     {
         PropertyDependsOnUtility.InitializePropertyDependencies(this);
+        CustomControlUnit = string.Empty;
 
         // 刷新截图方式选项的可用状态
         _extras.Win32.UpdateScreencapMethodAvailability();
@@ -905,6 +906,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     public sealed class CustomControlUnitItem
     {
         public string Display { get; init; } = string.Empty;
+
         public string Value { get; init; } = string.Empty;
     }
 
