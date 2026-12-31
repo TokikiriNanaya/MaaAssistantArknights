@@ -785,10 +785,7 @@ public class AsstProxy
             ShowResourceBrokenPrompt();
         }
 
-        var touchMode = !string.IsNullOrEmpty(SettingsViewModel.ConnectSettings.CustomControlUnit)
-            ? "MaaFw"
-            : SettingsViewModel.ConnectSettings.TouchMode.ToCustomString();
-        AsstSetInstanceOption(InstanceOptionKey.TouchMode, touchMode);
+        AsstSetInstanceOption(InstanceOptionKey.TouchMode, SettingsViewModel.ConnectSettings.TouchMode.ToCustomString());
         AsstSetInstanceOption(InstanceOptionKey.DeploymentWithPause, SettingsViewModel.GameSettings.DeploymentWithPause ? "1" : "0");
         AsstSetInstanceOption(InstanceOptionKey.AdbLiteEnabled, SettingsViewModel.ConnectSettings.AdbLiteEnabled ? "1" : "0");
         _runningState.SetInit(true);
@@ -3741,7 +3738,8 @@ public class AsstProxy
     /// </summary>
     private void ApplyConnectionExtras()
     {
-        if (!string.IsNullOrEmpty(SettingsViewModel.ConnectSettings.CustomControlUnit))
+        if (SettingsViewModel.ConnectSettings.TouchMode == TouchMode.MaaFw &&
+            !string.IsNullOrEmpty(SettingsViewModel.ConnectSettings.CustomControlUnit))
         {
             var customExtras = new JObject {
                 ["control_unit"] = SettingsViewModel.ConnectSettings.CustomControlUnit,

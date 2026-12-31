@@ -920,11 +920,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
 
             SetAndNotify(ref _customControlUnit, value);
             ConfigFactory.CurrentConfig.Gui.ConnectSettings.CustomControlUnit = value;
-            if (!string.IsNullOrEmpty(value))
-            {
-                TouchMode = TouchMode.MaaFw;
-            }
-
             Instances.AsstProxy.Connected = false;
         }
     }
