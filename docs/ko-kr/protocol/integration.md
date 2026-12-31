@@ -1996,7 +1996,7 @@ JSON 값
   ::: field control_unit  
   @type string  
   @required  
-  제어 유닛 동적 라이브러리명. 옵션: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`  
+  제어 유닛 동적 라이브러리명. 내장 옵션: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`. 사용자 정의 서드파티 라이브러리명(확장자 제외, 영문자·숫자·밑줄만 허용, 최대 128자)도 지정할 수 있습니다.  
   :::  
   ::: field target_is_pc  
   @type boolean  
@@ -2025,6 +2025,12 @@ JSON 값
     Linux 컨트롤러 설정 JSON, [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) 참고  
     :::  
     ::::
+
+- 사용자 정의 서드파티 제어 유닛 명명 규칙:
+
+  - 동적 라이브러리는 표준 라이브러리 검색 경로(예: MAA 실행 파일이 있는 디렉터리)에 있어야 합니다. Windows에서는 `<이름>.dll`, Linux에서는 `lib<이름>.so`를 로드합니다.
+  - 내보내기 함수 이름은 공식 유닛과 동일하게 `<이름>Create`, `<이름>GetVersion`, `<이름>Destroy`입니다. `Create` 시그니처는 `void* (*)(const char* extras_json)`이며 MaaFramework `ControlUnitAPI` 인터페이스를 구현하는 인스턴스 포인터를 반환합니다.
+  - 서드파티 라이브러리에는 `extras` JSON이 가공 없이 `Create`로 전달되므로 매개변수 해석과 플랫폼별 키 코드 처리는 플러그인이 직접 수행합니다.
 
 ::: info MaaFw 터치 모드와 `AsstConnect`  
 MaaFw 터치 모드의 모든 제어 유닛은 `AsstConnect`에 전달된 파라미터를 무시합니다.  

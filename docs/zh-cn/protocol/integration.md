@@ -1994,7 +1994,7 @@ JSON 值
   ::: field control_unit  
   @type string  
   @required  
-  控制单元动态库名。可选值：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  控制单元动态库名。内置可选值：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`；也可填写自定义第三方控制单元库名（不含扩展名，仅限字母、数字与下划线，最长 128 字符）。  
   :::  
   ::: field target_is_pc  
   @type boolean  
@@ -2023,6 +2023,12 @@ JSON 值
     Linux 控制器配置 JSON，参见 [MaaLinuxControllerCreate](https://maafw.com/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
     :::  
     ::::
+
+- 自定义第三方控制单元库名规则：
+
+  - 动态库需位于系统标准搜索路径（如 MAA 主程序所在目录）。Windows 下加载 `<库名>.dll`，Linux 下加载 `lib<库名>.so`。
+  - 导出函数命名与官方控制单元一致：`<库名>Create`、`<库名>GetVersion`、`<库名>Destroy`。其中 `Create` 签名为 `void* (*)(const char* extras_json)`，返回继承 MaaFramework `ControlUnitAPI` 接口的实例指针。
+  - 第三方库的 `extras` JSON 原样传给 `Create`，由插件自行解析参数与适配平台按键差异，Core 不做额外参数注入。
 
 ::: info MaaFw 触控模式与 `AsstConnect`  
 MaaFw 触控模式下的所有控制单元都会无视传递给 `AsstConnect` 的参数。  
