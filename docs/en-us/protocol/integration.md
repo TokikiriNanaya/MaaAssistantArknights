@@ -1995,7 +1995,7 @@ JSON value
   ::: field control_unit  
   @type string  
   @required  
-  Control unit dynamic library name. Options: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`.  
+  Control unit dynamic library name. Built-in options: `MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`. Custom third-party library names (without extension, letters/digits/underscores only, max 128 chars) are also supported.  
   :::  
   ::: field target_is_pc  
   @type boolean  
@@ -2024,6 +2024,12 @@ JSON value
     Linux controller config JSON, see [MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate)  
     :::  
     ::::
+
+- Rules for custom third-party control unit library names:
+
+  - The library must reside in standard dynamic library search paths (e.g. the directory containing the MAA executable). MAA loads `<name>.dll` on Windows and `lib<name>.so` on Linux.
+  - Exported symbol names follow the same convention as the built-in units: `<name>Create`, `<name>GetVersion`, and `<name>Destroy`. `Create` has signature `void* (*)(const char* extras_json)` and returns an instance implementing the MaaFramework `ControlUnitAPI` interface.
+  - The `extras` JSON is passed verbatim to `Create` for third-party libraries; plugins parse their own options and handle platform-specific key codes without extra Core-side injection.
 
 ::: info MaaFw Touch Mode and `AsstConnect`  
 All control units in MaaFw touch mode ignore parameters passed to `AsstConnect`.  
