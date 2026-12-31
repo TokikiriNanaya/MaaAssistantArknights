@@ -31,6 +31,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel
             Grid.Row="0"
@@ -529,76 +530,79 @@
             HorizontalAlignment="Center"
             d:Visibility="Visible"
             IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
+            Orientation="Horizontal"
             Visibility="{c:Binding 'ConnectConfig != enums:ConnectConfig.PC'}">
-            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-                <hc:ComboBox
-                    Height="30"
-                    Margin="5,5,0,5"
-                    hc:TitleElement.Title="{DynamicResource Connection.TouchMode}"
-                    hc:TitleElement.TitlePlacement="Left"
-                    DisplayMemberPath="Display"
-                    IsHitTestVisible="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
-                    ItemsSource="{Binding TouchModeList}"
-                    SelectedValue="{Binding TouchMode}"
-                    SelectedValuePath="Value" />
-                <controls:TooltipBlock>
-                    <controls:TooltipBlock.CustomToolTip>
-                        <StackPanel MaxWidth="400">
-                            <MediaElement
-                                Width="252"
-                                Height="268"
-                                IsMuted="True"
-                                LoadedBehavior="Play"
-                                Source="{Binding Source={x:Static settings_vms:ConnectSettingsUserControlModel.TouchModeVideoPath}}" />
-                            <TextBlock
-                                Margin="0,8,0,0"
-                                FontSize="12"
-                                Foreground="{DynamicResource PrimaryTextBrush}"
-                                Text="{DynamicResource Connection.TouchMode.Tip}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </controls:TooltipBlock.CustomToolTip>
-                </controls:TooltipBlock>
-                <StackPanel Orientation="Horizontal" Visibility="{c:Binding ShowAdvancedConnectSettings, ElementName=Root}">
-                    <Button
-                        Height="30"
-                        Margin="5,5,0,5"
-                        HorizontalAlignment="Left"
-                        Command="{s:Action ReplaceAdb}"
-                        Content="{DynamicResource Connection.ForcedReplaceAdb}"
-                        IsEnabled="{Binding CanReplaceAdb}" />
-                    <controls:TooltipBlock TooltipText="{DynamicResource Connection.ForcedReplaceAdb.Tip}" />
-                </StackPanel>
-            </StackPanel>
-            <StackPanel
-                HorizontalAlignment="Center"
-                Orientation="Horizontal"
-                Visibility="{c:Binding 'TouchMode == enums:TouchMode.MaaFw'}">
-                <hc:ComboBox
-                    Height="30"
-                    Margin="5,5,0,5"
-                    hc:TitleElement.Title="{DynamicResource Connection.CustomControlUnit}"
-                    hc:TitleElement.TitlePlacement="Left"
-                    DisplayMemberPath="Display"
-                    IsHitTestVisible="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
-                    ItemsSource="{Binding CustomControlUnits}"
-                    SelectedValue="{Binding CustomControlUnit}"
-                    SelectedValuePath="Value" />
-                <controls:TooltipBlock>
-                    <controls:TooltipBlock.CustomToolTip>
+            <hc:ComboBox
+                Height="30"
+                Margin="5,5,0,5"
+                hc:TitleElement.Title="{DynamicResource Connection.TouchMode}"
+                hc:TitleElement.TitlePlacement="Left"
+                DisplayMemberPath="Display"
+                IsHitTestVisible="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
+                ItemsSource="{Binding TouchModeList}"
+                SelectedValue="{Binding TouchMode}"
+                SelectedValuePath="Value" />
+            <controls:TooltipBlock>
+                <controls:TooltipBlock.CustomToolTip>
+                    <StackPanel MaxWidth="400">
+                        <MediaElement
+                            Width="252"
+                            Height="268"
+                            IsMuted="True"
+                            LoadedBehavior="Play"
+                            Source="{Binding Source={x:Static settings_vms:ConnectSettingsUserControlModel.TouchModeVideoPath}}" />
                         <TextBlock
-                            MaxWidth="400"
+                            Margin="0,8,0,0"
                             FontSize="12"
                             Foreground="{DynamicResource PrimaryTextBrush}"
-                            Text="{DynamicResource Connection.CustomControlUnit.Tip}"
+                            Text="{DynamicResource Connection.TouchMode.Tip}"
                             TextWrapping="Wrap" />
-                    </controls:TooltipBlock.CustomToolTip>
-                </controls:TooltipBlock>
+                    </StackPanel>
+                </controls:TooltipBlock.CustomToolTip>
+            </controls:TooltipBlock>
+            <StackPanel Orientation="Horizontal" Visibility="{c:Binding ShowAdvancedConnectSettings, ElementName=Root}">
+                <Button
+                    Height="30"
+                    Margin="5,5,0,5"
+                    HorizontalAlignment="Left"
+                    Command="{s:Action ReplaceAdb}"
+                    Content="{DynamicResource Connection.ForcedReplaceAdb}"
+                    IsEnabled="{Binding CanReplaceAdb}" />
+                <controls:TooltipBlock TooltipText="{DynamicResource Connection.ForcedReplaceAdb.Tip}" />
             </StackPanel>
         </StackPanel>
 
         <StackPanel
             Grid.Row="7"
+            HorizontalAlignment="Center"
+            d:Visibility="Visible"
+            IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
+            Orientation="Horizontal"
+            Visibility="{c:Binding 'TouchMode == enums:TouchMode.MaaFw'}">
+            <hc:ComboBox
+                Height="30"
+                Margin="5,5,0,5"
+                hc:TitleElement.Title="{DynamicResource Connection.CustomControlUnit}"
+                hc:TitleElement.TitlePlacement="Left"
+                DisplayMemberPath="Display"
+                IsHitTestVisible="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
+                ItemsSource="{Binding CustomControlUnits}"
+                SelectedValue="{Binding CustomControlUnit}"
+                SelectedValuePath="Value" />
+            <controls:TooltipBlock>
+                <controls:TooltipBlock.CustomToolTip>
+                    <TextBlock
+                        MaxWidth="400"
+                        FontSize="12"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Text="{DynamicResource Connection.CustomControlUnit.Tip}"
+                        TextWrapping="Wrap" />
+                </controls:TooltipBlock.CustomToolTip>
+            </controls:TooltipBlock>
+        </StackPanel>
+
+        <StackPanel
+            Grid.Row="8"
             d:Visibility="Visible"
             IsEnabled="{Binding Run.Idle, Source={x:Static helper:Instances.SettingsViewModel}}"
             Visibility="{c:Binding ShowAdvancedConnectSettings and !DataContext.IsPCConnectConfig,
