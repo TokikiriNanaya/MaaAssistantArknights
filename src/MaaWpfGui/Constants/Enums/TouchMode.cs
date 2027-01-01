@@ -46,4 +46,9 @@ public enum TouchMode
     /// WSA 增强触控（自动换算 WSA freeform 窗口坐标，优先 MaaTouch-WSA-extra，按需回退 Win32 宿主 AnchoredTouch，不回退 ADB）。
     /// </summary>
     WsaExtras = 6,
+
+    /// <summary>
+    /// MaaFw 插件控制单元模式（由自定义控制单元下拉列表自动启用）。
+    /// </summary>
+    MaaFw = 7,
 }

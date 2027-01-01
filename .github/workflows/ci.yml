@@ -6,6 +6,7 @@ on:
       - "v*"
     branches:
       - "dev-v2"
+      - "maintenance"
     paths:
       - ".github/workflows/ci.yml"
       - "3rdparty/include/**"

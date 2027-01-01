@@ -1994,7 +1994,7 @@ JSON 値
   ::: field control_unit  
   @type string  
   @required  
-  制御ユニット動的ライブラリ名。可能な値：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。  
+  制御ユニット動的ライブラリ名。組み込み値：`MaaAndroidNativeControlUnit` | `MaaLinuxControlUnit`。カスタムのサードパーティ製ライブラリ名（拡張子なし、英数字とアンダースコアのみ、最大 128 文字）も指定できます。  
   :::  
   ::: field target_is_pc  
   @type boolean  
@@ -2023,6 +2023,12 @@ JSON 値
     Linux コントローラ設定 JSON。[MaaLinuxControllerCreate](https://maafw.com/en/docs/2.2-IntegratedInterfaceOverview#maalinuxcontrollercreate) を参照  
     :::  
     ::::
+
+- カスタムのサードパーティ製コントロールユニットの命名規則：
+
+  - ライブラリは標準の動的ライブラリ検索パス（MAA 実行ファイルのあるディレクトリなど）に配置する必要があります。Windows では `<ライブラリ名>.dll`、Linux では `lib<ライブラリ名>.so` が読み込まれます。
+  - エクスポート関数名は公式ユニットと同様に `<ライブラリ名>Create`、`<ライブラリ名>GetVersion`、`<ライブラリ名>Destroy` です。`Create` のシグネチャは `void* (*)(const char* extras_json)` で、MaaFramework の `ControlUnitAPI` インターフェースを実装するインスタンスポインタを返します。
+  - サードパーティ製ライブラリには `extras` JSON がそのまま `Create` に渡されるため、パラメータの解析とプラットフォーム固有のキーコードの適用はプラグイン側で行います。
 
 ::: info MaaFw タッチモードと `AsstConnect`  
 MaaFw タッチモードのすべての制御ユニットは、`AsstConnect` に渡されたパラメータを無視します。  

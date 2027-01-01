@@ -3738,6 +3738,19 @@ public class AsstProxy
     /// </summary>
     private void ApplyConnectionExtras()
     {
+        if (SettingsViewModel.ConnectSettings.TouchMode == TouchMode.MaaFw &&
+            !string.IsNullOrEmpty(SettingsViewModel.ConnectSettings.CustomControlUnit))
+        {
+            var customExtras = new JObject {
+                ["control_unit"] = SettingsViewModel.ConnectSettings.CustomControlUnit,
+                ["target_is_pc"] = false,
+                ["screen_resolution"] = new JObject { ["width"] = 1280, ["height"] = 720 },
+                ["adb"] = SettingsViewModel.ConnectSettings.AdbPath,
+                ["address"] = SettingsViewModel.ConnectSettings.ConnectAddress,
+            };
+            AsstSetConnectionExtras("MaaFw", JsonConvert.SerializeObject(customExtras));
+        }
+
         if (ConnectSettingsUserControlModel.Instance.ExtraConfig is MuMu12Extra mumu12)
         {
             AsstSetConnectionExtrasMuMu(mumu12.Config);
