@@ -943,16 +943,13 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         var noneText = LocalizationHelper.GetString("Connection.CustomControlUnit.None");
         CustomControlUnits.Add(new CustomControlUnitItem { Display = string.IsNullOrEmpty(noneText) ? "(None)" : noneText, Value = string.Empty });
 
-        var dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control_units");
-        if (!Directory.Exists(dir))
-        {
-            return;
-        }
-
+        // MaaFwController loads via bare filename LoadLibrary("<stem>.dll"), which searches the
+        // application root directory (next to MAA.exe). Scan root *.dll and skip official units.
+        var dir = AppDomain.CurrentDomain.BaseDirectory;
         foreach (var dll in Directory.EnumerateFiles(dir, "*.dll"))
         {
             var stem = Path.GetFileNameWithoutExtension(dll);
-            if (string.IsNullOrEmpty(stem) || !stem.All(c => char.IsLetterOrDigit(c) || c == '_'))
+            if (string.IsNullOrEmpty(stem) || stem is "MaaWin32ControlUnit" or "MaaLinuxControlUnit" or "MaaAndroidNativeControlUnit" || !stem.All(c => char.IsLetterOrDigit(c) || c == '_'))
             {
                 continue;
             }
@@ -969,6 +966,11 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
 
                 var verPtr = GetProcAddress(handle, stem + "GetVersion");
                 var createPtr = GetProcAddress(handle, stem + "Create");
+                var destroyPtr = GetProcAddress(handle, stem + "Destroy");
+                if (verPtr == IntPtr.Zero || createPtr == IntPtr.Zero || destroyPtr == IntPtr.Zero)
+                {
+                    continue;
+                }
                 if (verPtr == IntPtr.Zero || createPtr == IntPtr.Zero)
                 {
                     continue;

@@ -1,0 +1,59 @@
+name: Build GUI only (fast)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: "InformationalVersion baked into MAA.dll (must match Core version)"
+        required: true
+        default: "v6.24.0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  gui:
+    name: Publish patched MAA.dll only
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+
+      - name: Generate global.json
+        shell: bash
+        run: echo '{"sdk":{"version":"10.0.302","rollForward":"disable"}}' > global.json
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore dependencies
+        run: dotnet restore src/MaaWpfGui/MaaWpfGui.csproj
+
+      - name: Taggify version for csproj
+        run: |
+          $csprojPath = (Resolve-Path "src/MaaWpfGui/MaaWpfGui.csproj").Path
+          $tag = '${{ inputs.version_tag }}'
+          [xml]$csproj = Get-Content -Path $csprojPath
+          $node = $csproj.Project.PropertyGroup | where {$_.ApplicationVersion -ne $null}
+          $node.InformationalVersion = $tag
+          $ver = ($tag -replace '^v','')
+          $node.Version = $ver
+          $node.FileVersion = $ver
+          $node.AssemblyVersion = $ver
+          $csproj.Save($csprojPath)
+
+      - name: Publish WPF GUI
+        run: dotnet publish src/MaaWpfGui/MaaWpfGui.csproj -c Release -p:Platform=x64 -o install
+
+      - name: Upload MAA.dll
+        uses: actions/upload-artifact@v7
+        with:
+          name: MAA-gui-only
+          path: install/MAA.dll
+          compression-level: 0
+          if-no-files-found: error

@@ -4,7 +4,9 @@ on:
   push:
     branches: [feat/wireless-device-unit]
     paths:
-      - "src/**"
+      - "src/MaaCore/**"
+      - "src/MaaUtils/**"
+      - "include/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "CMakePresets.json"
