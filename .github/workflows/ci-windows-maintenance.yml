@@ -1,0 +1,133 @@
+name: Build Windows maintenance package
+
+on:
+  push:
+    branches: [maintenance]
+    paths:
+      - "src/**"
+      - "cmake/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "3rdparty/**"
+      - "tools/**"
+      - ".github/workflows/ci-windows-maintenance.yml"
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: "Official version label baked into the build (e.g. v6.24.0)"
+        required: false
+        default: "v6.24.0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    name: Build MAA win-x64 (maintenance)
+    runs-on: windows-2025-vs2026
+    env:
+      TAG: ${{ inputs.version_tag || 'v6.24.0' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+
+      - name: Fetch submodules
+        shell: bash
+        run: bash ./.github/scripts/sync-optional-submodules.sh --init --depth 1 src/MaaUtils 3rdparty/EmulatorExtras
+
+      - name: Cache MaaDeps
+        id: cache-maadeps
+        uses: actions/cache@v6
+        continue-on-error: true
+        with:
+          path: ./src/MaaUtils/MaaDeps
+          key: ${{ runner.os }}-x64-maadeps-${{ hashFiles('tools/maadeps-download.py') }}
+
+      - name: Bootstrap MaaDeps
+        if: steps.cache-maadeps.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/maadeps-download.py x64-windows
+
+      - name: Configure, build and install
+        run: |
+          cmake -B build --preset windows-publish-x64 -DMAA_HASH_VERSION='${{ env.TAG }}'
+          cmake --build --preset windows-publish-x64 --parallel $env:NUMBER_OF_PROCESSORS
+          cmake --build build --target MAA.Updater --config RelWithDebInfo --parallel $env:NUMBER_OF_PROCESSORS
+          cmake --install build --config RelWithDebInfo
+
+      - name: Download MaaFramework
+        uses: robinraju/release-downloader@v1
+        with:
+          repository: MaaXYZ/MaaFramework
+          tag: v5.13.0
+          fileName: "*win-x86_64*.zip"
+          extract: true
+          out-file-path: MaaFramework-temp
+
+      - name: Copy ControlUnits
+        run: cp MaaFramework-temp/bin/*Win32ControlUnit* install/
+
+      - name: Generate global.json
+        shell: bash
+        run: echo '{"sdk":{"version":"10.0.302","rollForward":"disable"}}' > global.json
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet
+        id: cache-nuget
+        uses: actions/cache@v6
+        continue-on-error: true
+        with:
+          path: |
+            .nuke/temp
+            ~/.nuget/packages
+          key: ${{ runner.os }}-x64-nuget-${{ hashFiles('**/*.csproj', 'global.json') }}
+
+      - name: Restore dependencies
+        if: steps.cache-nuget.outputs.cache-hit != 'true'
+        run: dotnet restore src/MaaWpfGui/MaaWpfGui.csproj
+
+      - name: Taggify version for csproj
+        run: |
+          $csprojPath = (Resolve-Path "src/MaaWpfGui/MaaWpfGui.csproj").Path
+          $tag = '${{ env.TAG }}'
+          [xml]$csproj = Get-Content -Path $csprojPath
+          $node = $csproj.Project.PropertyGroup | where {$_.ApplicationVersion -ne $null}
+          $node.InformationalVersion = $tag
+          $node.Version = ($tag -replace '^v','')
+          $node.FileVersion = ($tag -replace '^v','')
+          $node.AssemblyVersion = ($tag -replace '^v','')
+          $csproj.Save($csprojPath)
+
+      - name: Publish WPF GUI
+        run: dotnet publish src/MaaWpfGui/MaaWpfGui.csproj -c Release -p:Platform=x64 -o install
+
+      - name: Organize install files
+        shell: bash
+        run: |
+          rm -rf install/*.pdb install/msvc-debug install/*.h install/*.bak
+          cp build/bin/RelWithDebInfo/MaaAppHostStub.exe install/MAA.exe
+          cp tools/DependencySetup_依赖库安装.bat install
+
+      - name: Generate file list
+        run: pwsh tools/GenerateFileList.ps1 -InstallDir install
+
+      - name: Zip files
+        run: |
+          cd install
+          Compress-Archive -Destination MAA-${{ env.TAG }}-win-x64.zip -Path ./*
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: MAA-maintenance-win-x64
+          path: install/MAA-*.zip
+          compression-level: 0
