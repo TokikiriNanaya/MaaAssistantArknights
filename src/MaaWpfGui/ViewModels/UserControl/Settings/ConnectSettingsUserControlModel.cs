@@ -898,12 +898,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         (TouchMode.WsaExtras, "Connection.TouchMode.WsaExtras"),
         (TouchMode.MaaFw, "Connection.TouchMode.MaaFw"));
 
-    public sealed class CustomControlUnitItem
-    {
-        public string Display { get; init; } = string.Empty;
-
-        public string Value { get; init; } = string.Empty;
-    }
+    public sealed record CustomControlUnitItem(string Display, string Value);
 
     public ObservableCollection<CustomControlUnitItem> CustomControlUnits { get; } = [];
 
@@ -924,16 +919,6 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
         }
     }
 
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr LoadLibraryEx(string lpFileName, IntPtr hFile, uint dwFlags);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Ansi, ExactSpelling = true, SetLastError = true)]
-    private static extern IntPtr GetProcAddress(IntPtr hModule, string lpProcName);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool FreeLibrary(IntPtr hModule);
-
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate IntPtr GetVersionFunc();
 
@@ -941,15 +926,16 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
     {
         CustomControlUnits.Clear();
         var noneText = LocalizationHelper.GetString("Connection.CustomControlUnit.None");
-        CustomControlUnits.Add(new CustomControlUnitItem { Display = string.IsNullOrEmpty(noneText) ? "(None)" : noneText, Value = string.Empty });
+        CustomControlUnits.Add(new CustomControlUnitItem(string.IsNullOrEmpty(noneText) ? "(None)" : noneText, string.Empty));
 
-        // MaaFwController loads via bare filename LoadLibrary("<stem>.dll"), which searches the
-        // application root directory (next to MAA.exe). Scan root *.dll and skip official units.
+        // MaaFwController loads "<stem>.dll" by bare name; the application directory (next to
+        // MAA.exe) is searched first, so scan that directory and skip the built-in units.
         var dir = AppDomain.CurrentDomain.BaseDirectory;
         foreach (var dll in Directory.EnumerateFiles(dir, "*.dll"))
         {
             var stem = Path.GetFileNameWithoutExtension(dll);
-            if (string.IsNullOrEmpty(stem) || stem is "MaaWin32ControlUnit" or "MaaLinuxControlUnit" or "MaaAndroidNativeControlUnit" || !stem.All(c => char.IsLetterOrDigit(c) || c == '_'))
+            if (string.IsNullOrEmpty(stem) || stem is "MaaWin32ControlUnit" or "MaaLinuxControlUnit" or "MaaAndroidNativeControlUnit" ||
+                !stem.All(c => char.IsLetterOrDigit(c) || c == '_'))
             {
                 continue;
             }
@@ -957,21 +943,10 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             var handle = IntPtr.Zero;
             try
             {
-                // LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS
-                handle = LoadLibraryEx(dll, IntPtr.Zero, 0x00000100u | 0x00001000u);
-                if (handle == IntPtr.Zero)
-                {
-                    continue;
-                }
-
-                var verPtr = GetProcAddress(handle, stem + "GetVersion");
-                var createPtr = GetProcAddress(handle, stem + "Create");
-                var destroyPtr = GetProcAddress(handle, stem + "Destroy");
-                if (verPtr == IntPtr.Zero || createPtr == IntPtr.Zero || destroyPtr == IntPtr.Zero)
-                {
-                    continue;
-                }
-                if (verPtr == IntPtr.Zero || createPtr == IntPtr.Zero)
+                if (!NativeLibrary.TryLoad(dll, out handle) ||
+                    !NativeLibrary.TryGetExport(handle, stem + "GetVersion", out var verPtr) ||
+                    !NativeLibrary.TryGetExport(handle, stem + "Create", out _) ||
+                    !NativeLibrary.TryGetExport(handle, stem + "Destroy", out _))
                 {
                     continue;
                 }
@@ -979,7 +954,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
                 var getVersion = Marshal.GetDelegateForFunctionPointer<GetVersionFunc>(verPtr);
                 var version = Marshal.PtrToStringAnsi(getVersion())?.Trim();
                 var display = string.IsNullOrEmpty(version) ? $"{stem}.dll" : $"{version} ({stem}.dll)";
-                CustomControlUnits.Add(new CustomControlUnitItem { Display = display, Value = stem });
+                CustomControlUnits.Add(new CustomControlUnitItem(display, stem));
                 _logger.Information("Discovered custom control unit {Display} from {Dll}", display, dll);
             }
             catch (Exception e)
@@ -990,7 +965,7 @@ public class ConnectSettingsUserControlModel : PropertyChangedBase
             {
                 if (handle != IntPtr.Zero)
                 {
-                    FreeLibrary(handle);
+                    NativeLibrary.Free(handle);
                 }
             }
         }
