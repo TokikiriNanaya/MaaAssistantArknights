@@ -1,8 +1,8 @@
-name: Build Windows maintenance package
+name: Build Windows wireless-device package
 
 on:
   push:
-    branches: [feat/maafw-control-unit-plugin]
+    branches: [feat/wireless-device-unit]
     paths:
       - "src/**"
       - "cmake/**"
@@ -10,7 +10,7 @@ on:
       - "CMakePresets.json"
       - "3rdparty/**"
       - "tools/**"
-      - ".github/workflows/ci-windows-maintenance.yml"
+      - ".github/workflows/ci-windows-wireless-device.yml"
   workflow_dispatch:
     inputs:
       version_tag:
@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   windows-x64:
-    name: Build MAA win-x64 (maintenance)
+    name: Build MAA win-x64 (wireless-device)
     runs-on: windows-2025-vs2026
     env:
       TAG: ${{ inputs.version_tag || 'v6.24.0' }}
