@@ -2,7 +2,7 @@ name: Build Windows maintenance package
 
 on:
   push:
-    branches: [maintenance]
+    branches: [feat/maafw-control-unit-plugin]
     paths:
       - "src/**"
       - "cmake/**"
